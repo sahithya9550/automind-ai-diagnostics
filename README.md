@@ -4,9 +4,14 @@
 
 **Compare the full cost of a car purchase, loan, lease, or sale before you commit.**
 
+<img alt="Python" src="https://img.shields.io/badge/Python-16313c">
+<img alt="Streamlit" src="https://img.shields.io/badge/Streamlit-24695c">
+
 [Open Car Deal Advisor](https://sahithya-automind.onrender.com/) · [How it works](#how-it-works) · [Quick start](#quick-start)
 
 </div>
+
+![AutoMind car advisor showing budget, quote controls and a financing price target](docs/demo.webp)
 
 ## Try the workflow
 
