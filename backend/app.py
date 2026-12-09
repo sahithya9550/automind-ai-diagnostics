@@ -1,14 +1,14 @@
 import streamlit as st
-import pandas as pd
+import os
 import plotly.express as px
 
 from telemetry_simulator import generate_vehicle_telemetry
 from anomaly_detector import detect_anomalies
-from diagnostic_agent import build_diagnostic_agent
 
 
 st.set_page_config(page_title="AutoMind", layout="wide")
-st.title("AutoMind — AI-Powered Predictive Vehicle Diagnostics")
+st.title("AutoMind")
+st.caption("Simulate vehicle telemetry and compare statistical anomalies with injected faults.")
 
 st.sidebar.header("Simulation Settings")
 vehicle_id = st.sidebar.selectbox(
@@ -21,10 +21,8 @@ inject_fault = st.sidebar.checkbox("Enable Fault Injection", value=True)
 if "df" not in st.session_state:
     st.session_state.df = None
 
-if "agent" not in st.session_state:
-    st.session_state.agent = build_diagnostic_agent()
-
-if st.sidebar.button("Load Telemetry"):
+if st.sidebar.button("Load Telemetry") or st.session_state.df is None:
+    st.session_state.vehicle_id = vehicle_id
     st.session_state.df = generate_vehicle_telemetry(
         vehicle_id=vehicle_id,
         days=days,
@@ -36,7 +34,7 @@ if st.session_state.df is not None:
     result = detect_anomalies(df)
 
     st.subheader("Latest Vehicle Telemetry")
-    st.dataframe(df.tail(20), use_container_width=True)
+    st.dataframe(df.tail(20), width="stretch")
 
     col1, col2 = st.columns(2)
 
@@ -47,7 +45,7 @@ if st.session_state.df is not None:
             y="engine_temp_c",
             title="Engine Temperature Over Time"
         )
-        st.plotly_chart(fig_temp, use_container_width=True)
+        st.plotly_chart(fig_temp, width="stretch")
 
     with col2:
         fig_battery = px.line(
@@ -56,13 +54,17 @@ if st.session_state.df is not None:
             y="battery_voltage",
             title="Battery Voltage Over Time"
         )
-        st.plotly_chart(fig_battery, use_container_width=True)
+        st.plotly_chart(fig_battery, width="stretch")
 
     st.subheader("Anomaly Summary")
     st.write(f"**Anomaly Count:** {result['anomaly_count']}")
     st.write(f"**Anomaly Rate:** {result['anomaly_rate_pct']}%")
     st.write("**Alerts:**")
     st.json(result["alerts"])
+
+    if os.getenv("AUTOMIND_DEMO") == "1":
+        st.caption("This public demo runs the telemetry simulator and anomaly detector on synthetic data.")
+        st.stop()
 
     st.subheader("AI Diagnostic Chat")
     user_question = st.text_input(
@@ -71,8 +73,16 @@ if st.session_state.df is not None:
     )
 
     if user_question:
+        if "agent" not in st.session_state:
+            from diagnostic_agent import build_diagnostic_agent
+
+            try:
+                st.session_state.agent = build_diagnostic_agent()
+            except ValueError:
+                st.info("Set OPENAI_API_KEY to enable diagnostic chat.")
+                st.stop()
         diagnostic_input = f"""
-Vehicle ID: {vehicle_id}
+Vehicle ID: {st.session_state.vehicle_id}
 Latest Readings: {result['latest_readings']}
 Alerts: {result['alerts']}
 Anomaly Count: {result['anomaly_count']}

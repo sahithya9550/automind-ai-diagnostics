@@ -24,7 +24,7 @@ THRESHOLDS = {
 
 def detect_anomalies(df: pd.DataFrame, contamination=0.05) -> dict:
     recent = df.tail(7 * 24 * 6)
-    X = recent[SENSOR_COLS].fillna(method="ffill")
+    X = recent[SENSOR_COLS].ffill()
 
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)
