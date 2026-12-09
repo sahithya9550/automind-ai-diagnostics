@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import streamlit as st
 import os
 import plotly.express as px
@@ -7,8 +9,9 @@ from anomaly_detector import detect_anomalies
 
 
 st.set_page_config(page_title="AutoMind", layout="wide")
-st.title("AutoMind")
-st.caption("Simulate vehicle telemetry and compare statistical anomalies with injected faults.")
+stylesheet = Path(__file__).with_name("portfolio.css").read_text()
+st.markdown(f"<style>{stylesheet}</style>", unsafe_allow_html=True)
+st.markdown('<section class="pf-hero"><div><strong>AutoMind</strong><h1>See the fault in the signal</h1><p>Simulate vehicle telemetry and trace what Isolation Forest flags.</p></div><span class="pf-art radar" aria-hidden="true"></span></section>', unsafe_allow_html=True)
 
 st.sidebar.header("Simulation Settings")
 vehicle_id = st.sidebar.selectbox(
@@ -34,6 +37,10 @@ if st.session_state.df is not None:
     result = detect_anomalies(df)
 
     st.subheader("Latest Vehicle Telemetry")
+    readings, anomalies, rate = st.columns(3)
+    readings.metric("Readings", f"{len(df):,}")
+    anomalies.metric("Detected anomalies", result["anomaly_count"])
+    rate.metric("Anomaly rate", f"{result['anomaly_rate_pct']}%")
     st.dataframe(df.tail(20), width="stretch")
 
     col1, col2 = st.columns(2)
@@ -57,8 +64,6 @@ if st.session_state.df is not None:
         st.plotly_chart(fig_battery, width="stretch")
 
     st.subheader("Anomaly Summary")
-    st.write(f"**Anomaly Count:** {result['anomaly_count']}")
-    st.write(f"**Anomaly Rate:** {result['anomaly_rate_pct']}%")
     st.write("**Alerts:**")
     st.json(result["alerts"])
 
