@@ -2,42 +2,37 @@
 
 # AutoMind
 
-**Explore vehicle telemetry and detect anomalies with Isolation Forest.**
+**Compare the full cost of a car purchase, loan, lease, or sale before you commit.**
 
-<img alt="Python" src="https://img.shields.io/badge/Python-1d4ed8">
-<img alt="Streamlit" src="https://img.shields.io/badge/Streamlit-0f766e">
-<img alt="scikit-learn" src="https://img.shields.io/badge/scikit--learn-334155">
-<img alt="Plotly" src="https://img.shields.io/badge/Plotly-5b21b6">
-
-[Open live demo](https://sahithya-automind.onrender.com/) · [Try the workflow](#try-the-workflow) · [Architecture](#architecture) · [Quick start](#quick-start)
+[Open Car Deal Advisor](https://sahithya-automind.onrender.com/) · [How it works](#how-it-works) · [Quick start](#quick-start)
 
 </div>
 
-![AutoMind dashboard showing synthetic vehicle telemetry and anomaly results](docs/demo.webp)
-
 ## Try the workflow
 
-Open **Review and export flagged readings** to inspect ranked anomaly events or save the sensor readings and scores as a CSV. Threshold alerts use the latest reading, while Isolation Forest runs on the most recent analysis window.
+1. Describe a decision in the chat, such as **Finance with $450/month and $2,000 down**, or select a decision directly.
+2. Enter written out-the-door prices, lender terms, insurance and upkeep estimates, and how much cash you want to keep.
+3. Compare results, then check live listings and confirm the details with the dealer or lender.
 
-1. Open the demo and select a simulated vehicle.
-2. Compare a run with fault injection to a run without it.
-3. Inspect recent readings, temperature and battery charts, and the anomaly summary.
+| Decision | What AutoMind calculates |
+| --- | --- |
+| Finance | Down payment after a cash reserve, monthly payment, total interest, term comparisons, and extra principal scenarios |
+| Cash | Out-the-door price target after setting aside reserves and inspection costs |
+| Lease | Cash at signing, effective monthly cost, total contractual cost, and end-of-lease allowances |
+| Sell or trade | Net proceeds after payoff and fees, with an optional verified trade-in tax adjustment |
 
-The hosted demo runs the simulator and detector on synthetic data. The local app can also open an optional GPT-4o diagnostic chat.
+The advisor uses guided intent matching and deterministic math. It compares the quotes you enter. It links to current listing sources and labels the date and period of the published market benchmark. The **Vehicle Diagnostics Lab** in the sidebar preserves the separate synthetic OBD-II workflow.
 
-## Architecture
+## How it works
 
 ```mermaid
 flowchart TD
-    A["Choose vehicle and fault settings"] --> B["Generate synthetic OBD-II data"]
-    B --> C["Detect anomalies with Isolation Forest"]
-    C --> D["Inspect dashboard and alerts"]
-    C --> E["Optional local GPT-4o chat"]
+    A["Describe your budget and goal"] --> B["Select decision and confirm figures"]
+    B --> C["Calculate upfront, monthly, and total cost"]
+    C --> D["Compare offers within budget"]
 ```
 
 ## Quick start
-
-From a checkout of this repository, run:
 
 ```bash
 python -m venv .venv
@@ -46,13 +41,4 @@ python -m pip install -r requirements.txt 'langchain>=0.3,<1'
 streamlit run backend/app.py
 ```
 
-Set `OPENAI_API_KEY` in your shell or `backend/.env` only if you want to enable local chat. The simulated output is intended for exploring model behavior.
-
-## Project structure
-
-| Path | Purpose |
-| --- | --- |
-| [backend/telemetry_simulator.py](backend/telemetry_simulator.py) | Synthetic telemetry and fault injection |
-| [backend/anomaly_detector.py](backend/anomaly_detector.py) | Isolation Forest and anomaly summaries |
-| [backend/app.py](backend/app.py) | Interactive dashboard |
-| [backend/diagnostic_agent.py](backend/diagnostic_agent.py) | Optional model-backed diagnostic chat |
+The deal planner requires no model API key. Set `AUTOMIND_DEMO=1` for synthetic diagnostics without optional model-backed chat.
