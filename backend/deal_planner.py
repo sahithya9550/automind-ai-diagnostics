@@ -48,22 +48,32 @@ def dollars(label, default, key=None, maximum=500000):
 
 
 def finance():
-    cap = dollars("Total monthly car budget", 550, "deal_monthly", 10000)
-    running = dollars("Monthly insurance, fuel and maintenance estimate", 175, maximum=10000)
-    cash = dollars("Available cash for this purchase", 5000, maximum=200000)
-    reserve = dollars("Cash you want to retain", 1500, maximum=200000)
-    requested = dollars("Proposed down payment", 3000, "deal_down", 200000)
-    down = min(requested, max(cash - reserve, 0.0))
-    if down < requested:
-        st.info(f"Down payment reduced to {money(down)} to respect your cash reserve.")
-    a, b = st.columns(2)
-    with a:
-        first = dollars("Quote A out-the-door price", 22000, maximum=500000)
-        apr_a = st.number_input("Quote A APR (%)", 0.0, 50.0, 8.0, step=.25)
-    with b:
-        second = dollars("Quote B out-the-door price (0 to skip)", 0, maximum=500000)
-        apr_b = st.number_input("Quote B APR (%)", 0.0, 50.0, 9.0, step=.25)
-    extra = dollars("Optional extra principal each month", 0, maximum=10000)
+    budget_column, quotes_column = st.columns([1, 1.4], gap="large")
+    with budget_column:
+        with st.container(border=True):
+            st.subheader("Budget and reserves")
+            cap = dollars("Total monthly car budget", 550, "deal_monthly", 10000)
+            running = dollars("Monthly insurance, fuel and maintenance estimate", 175, maximum=10000)
+            cash = dollars("Available cash for this purchase", 5000, maximum=200000)
+            reserve = dollars("Cash you want to retain", 1500, maximum=200000)
+            requested = dollars("Proposed down payment", 3000, "deal_down", 200000)
+            down = min(requested, max(cash - reserve, 0.0))
+            if down < requested:
+                st.info(f"Down payment reduced to {money(down)} to respect your cash reserve.")
+    with quotes_column:
+        with st.container(border=True):
+            st.subheader("Quotes to compare")
+            a, b = st.columns(2)
+            with a:
+                first = dollars("Quote A out-the-door price", 22000, maximum=500000)
+                apr_a = st.number_input("Quote A APR (%)", 0.0, 50.0, 8.0, step=.25)
+            with b:
+                second = dollars("Quote B out-the-door price (0 to skip)", 0, maximum=500000)
+                apr_b = st.number_input("Quote B APR (%)", 0.0, 50.0, 9.0, step=.25)
+            extra = dollars("Optional extra principal each month", 0, maximum=10000)
+            monthly_room = max(0, cap - running - extra)
+            target = down + funding_limit(monthly_room, apr_a, 48)
+            st.metric("48-month price target at Quote A’s APR", money(target))
     available = max(cap - running, 0)
     rows = []
     for label, price, apr in (("A", first, apr_a), ("B", second, apr_b)):
@@ -86,7 +96,6 @@ def finance():
     if not rows:
         st.info("Enter at least one written out-the-door quote.")
         return
-    st.dataframe(rows, hide_index=True)
     affordable = [row for row in rows if row["Within budget"]]
     if affordable:
         best = min(affordable, key=lambda row: (row["Total purchase cost"], row["Paid off in"], row["Term"]))
@@ -95,6 +104,7 @@ def finance():
                    f"With your extra principal and operating estimates the modeled monthly outlay is {money(best['Monthly with car costs'])}.")
     else:
         st.warning(f"Neither entered option fits the budget at the modeled terms. At Quote A's APR, the 48-month out-the-door target is about {money(rows[0]['48-month price ceiling'])}.")
+    st.dataframe(rows, hide_index=True)
     st.caption("Use written out-the-door prices including taxes and fees. Verify lender fees, prepayment terms, and how extra payments are applied. APR is used as an estimate of the amortization rate.")
 
 
