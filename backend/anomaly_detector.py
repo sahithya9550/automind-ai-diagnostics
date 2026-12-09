@@ -1,7 +1,6 @@
 from sklearn.ensemble import IsolationForest
 from sklearn.preprocessing import StandardScaler
 import pandas as pd
-import numpy as np
 
 
 SENSOR_COLS = [
@@ -18,13 +17,12 @@ THRESHOLDS = {
     "engine_temp_c": (70, 105, "Engine Temperature"),
     "battery_voltage": (11.8, 14.4, "Battery Voltage"),
     "oil_pressure_psi": (20, 70, "Oil Pressure"),
-    "brake_pad_mm": (0, 4.0, "Brake Pad Thickness"),
 }
 
 
 def detect_anomalies(df: pd.DataFrame, contamination=0.05) -> dict:
     recent = df.tail(7 * 24 * 6)
-    X = recent[SENSOR_COLS].ffill()
+    X = recent[SENSOR_COLS].ffill().bfill()
 
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)
@@ -48,7 +46,20 @@ def detect_anomalies(df: pd.DataFrame, contamination=0.05) -> dict:
                 }
             )
 
+    pad = recent["brake_pad_mm"].iloc[-1]
+    if pad <= 4.0:
+        alerts.append({
+            "sensor": "Brake Pad Thickness",
+            "current": round(pad, 2),
+            "threshold": "Demo threshold: at or below 4 mm",
+            "severity": "CRITICAL" if pad < 2.0 else "WARNING",
+        })
+
     return {
+        "events": recent.loc[labels == -1, ["timestamp", *SENSOR_COLS]]
+            .assign(anomaly_score=-iso.decision_function(X_scaled)[labels == -1])
+            .sort_values("anomaly_score", ascending=False),
+        "analysis_rows": len(recent),
         "anomaly_count": int(anomaly_count),
         "anomaly_rate_pct": round((anomaly_count / len(recent)) * 100, 1),
         "alerts": alerts,

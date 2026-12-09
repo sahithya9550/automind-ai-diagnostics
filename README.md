@@ -17,6 +17,8 @@
 
 ## Try the workflow
 
+Open **Review and export flagged readings** to inspect ranked anomaly events or save the sensor readings and scores as a CSV. Threshold alerts use the latest reading, while Isolation Forest runs on the most recent analysis window.
+
 1. Open the demo and select a simulated vehicle.
 2. Compare a run with fault injection to a run without it.
 3. Inspect recent readings, temperature and battery charts, and the anomaly summary.

@@ -25,6 +25,7 @@ if "df" not in st.session_state:
     st.session_state.df = None
 
 if st.sidebar.button("Load Telemetry") or st.session_state.df is None:
+    st.session_state.pop("anomaly_result", None)
     st.session_state.vehicle_id = vehicle_id
     st.session_state.df = generate_vehicle_telemetry(
         vehicle_id=vehicle_id,
@@ -34,7 +35,9 @@ if st.sidebar.button("Load Telemetry") or st.session_state.df is None:
 
 if st.session_state.df is not None:
     df = st.session_state.df
-    result = detect_anomalies(df)
+    if "anomaly_result" not in st.session_state:
+        st.session_state.anomaly_result = detect_anomalies(df)
+    result = st.session_state.anomaly_result
 
     st.subheader("Latest Vehicle Telemetry")
     readings, anomalies, rate = st.columns(3)
@@ -65,7 +68,18 @@ if st.session_state.df is not None:
 
     st.subheader("Anomaly Summary")
     st.write("**Alerts:**")
-    st.json(result["alerts"])
+    if result["alerts"]:
+        st.dataframe(result["alerts"], hide_index=True, width="stretch")
+    else:
+        st.info("No threshold alerts in the latest reading.")
+    st.caption(f"Isolation Forest analyzed the latest {result['analysis_rows']:,} readings. Scores rank unusual readings within this simulation.")
+    with st.expander("Review and export flagged readings"):
+        events = result["events"]
+        st.dataframe(events, hide_index=True, width="stretch")
+        st.download_button(
+            "Download anomaly event log", events.to_csv(index=False),
+            "automind-anomalies.csv", "text/csv",
+        )
 
     if os.getenv("AUTOMIND_DEMO") == "1":
         st.caption("This public demo runs the telemetry simulator and anomaly detector on synthetic data.")
